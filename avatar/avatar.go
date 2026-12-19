@@ -5,6 +5,7 @@ package avatar
 
 import (
 	"encoding/binary"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -13,11 +14,26 @@ import (
 	"golang.org/x/crypto/sha3"
 )
 
-// Size is the width and height in pixels of a Bithomp avatar.
-const Size = 360
+const (
+	Size    = 360  // Size is the default width and height in pixels.
+	MaxSize = 4096 // MaxSize limits the memory needed to render a custom avatar.
+)
 
 // Generate returns a new avatar for the exact UTF-8 bytes of text.
 func Generate(text string) *image.NRGBA {
+	return generate(text, Size)
+}
+
+// GenerateWithSize returns a square avatar with a side length of size pixels.
+// It returns an error if size is outside the range [1, MaxSize].
+func GenerateWithSize(text string, size int) (*image.NRGBA, error) {
+	if size < 1 || size > MaxSize {
+		return nil, fmt.Errorf("size must be between 1 and %d pixels", MaxSize)
+	}
+	return generate(text, size), nil
+}
+
+func generate(text string, size int) *image.NRGBA {
 	hash := sha3.NewLegacyKeccak256()
 	io.WriteString(hash, text)
 	digest := hash.Sum(nil)
@@ -27,7 +43,11 @@ func Generate(text string) *image.NRGBA {
 	shift := 60 + word(3)%240
 	figure := figures[word(5)%len(figures)]
 
-	img := image.NewRGBA(image.Rect(0, 0, Size, Size))
+	// Each row starts half a triangle below the previous one. Round up
+	// to a multiple of eight so all vertices land on whole pixels.
+	grid := (size + 7) / 8 * 8
+	side := grid / 4
+	img := image.NewRGBA(image.Rect(0, 0, grid, grid))
 	// Four columns of seven alternating triangles. The four corners
 	// are hidden but still count toward the variation and figure index.
 	for i := range len(figure) {
@@ -46,13 +66,16 @@ func Generate(text string) *image.NRGBA {
 		n := i + 1
 		h := hue + 5 + ((word(6)+n/2)/n)%15
 		x, y := col*side, row*side/2
-		triangle(img, x, y, i%2 == 0, hsla(h, saturation, light, 255))
+		triangle(img, x, y, side, i%2 == 0, hsla(h, saturation, light, 255))
 		// In hashicon, word(4) % 0.5 is always zero. The resulting
 		// opacity is 0.7 times the figure digit divided by ten.
 		if digit := figure[i] - '0'; digit != 0 {
 			alpha := int(digit) * 7 * 255 / 100
-			triangle(img, x, y, i%2 == 0, hsla(h+shift, saturation, light, alpha))
+			triangle(img, x, y, side, i%2 == 0, hsla(h+shift, saturation, light, alpha))
 		}
+	}
+	if grid != size {
+		img = downsample(img, size)
 	}
 	return straightAlpha(img)
 }
@@ -60,6 +83,16 @@ func Generate(text string) *image.NRGBA {
 // WritePNG writes the avatar for text to w as a transparent PNG.
 func WritePNG(w io.Writer, text string) error {
 	return png.Encode(w, Generate(text))
+}
+
+// WritePNGWithSize writes a transparent square PNG with the dimensions
+// accepted by GenerateWithSize.
+func WritePNGWithSize(w io.Writer, text string, size int) error {
+	img, err := GenerateWithSize(text, size)
+	if err != nil {
+		return err
+	}
+	return png.Encode(w, img)
 }
 
 // hsla uses single-precision CSS color components like node-canvas.

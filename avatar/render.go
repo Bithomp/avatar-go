@@ -5,12 +5,10 @@ import (
 	"image/color"
 )
 
-const side = Size / 4
-
-// triangle fills a 90x90 isosceles triangle with its base on a vertical
+// triangle fills an isosceles triangle with its base on a vertical
 // edge. Each scanline ends in two partially covered pixels. These coverage
 // values reproduce Cairo's antialiasing at the original 2:1 slope.
-func triangle(img *image.RGBA, x, y int, right bool, c color.RGBA) {
+func triangle(img *image.RGBA, x, y, side int, right bool, c color.RGBA) {
 	for row := range side {
 		width := 2 * min(row, side-1-row)
 		start, end := x, x+width
@@ -32,6 +30,37 @@ func triangle(img *image.RGBA, x, y int, right bool, c color.RGBA) {
 		over(img, edge, y+row, c, a)
 		over(img, edge+1, y+row, c, b)
 	}
+}
+
+// downsample averages premultiplied colors by pixel overlap so transparent
+// edges keep their color. In a common integer coordinate system a source
+// pixel spans size units and a destination pixel spans grid units.
+func downsample(src *image.RGBA, size int) *image.RGBA {
+	grid := src.Bounds().Dx()
+	area := int64(grid * grid)
+	dst := image.NewRGBA(image.Rect(0, 0, size, size))
+	for y := range size {
+		top, bottom := y*grid, (y+1)*grid
+		for x := range size {
+			left, right := x*grid, (x+1)*grid
+			var sum [4]int64
+			for sy := top / size; sy*size < bottom; sy++ {
+				h := min(bottom, (sy+1)*size) - max(top, sy*size)
+				for sx := left / size; sx*size < right; sx++ {
+					w := min(right, (sx+1)*size) - max(left, sx*size)
+					i := src.PixOffset(sx, sy)
+					for c := range sum {
+						sum[c] += int64(src.Pix[i+c]) * int64(w*h)
+					}
+				}
+			}
+			i := dst.PixOffset(x, y)
+			for c := range sum {
+				dst.Pix[i+c] = uint8((sum[c] + area/2) / area)
+			}
+		}
+	}
+	return dst
 }
 
 // over applies a coverage mask and blends premultiplied components.

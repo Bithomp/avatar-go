@@ -59,6 +59,52 @@ func TestGenerate(t *testing.T) {
 	}
 }
 
+func TestGenerateWithSize(t *testing.T) {
+	const text = "Bithomp"
+	want := avatar.Generate(text)
+	for _, size := range []int{1, 64, 127, avatar.Size, 512} {
+		img, err := avatar.GenerateWithSize(text, size)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if img.Bounds() != image.Rect(0, 0, size, size) {
+			t.Fatalf("size %d: unexpected bounds %v", size, img.Bounds())
+		}
+		if size == avatar.Size && !bytes.Equal(img.Pix, want.Pix) {
+			t.Fatal("explicit default size changed the avatar")
+		}
+		if size == 1 {
+			if a := img.NRGBAAt(0, 0).A; a == 0 || a == 255 {
+				t.Errorf("1x1 avatar has unexpected alpha %d", a)
+			}
+			continue
+		}
+		if img.NRGBAAt(0, 0).A != 0 || img.NRGBAAt(size-1, size-1).A != 0 {
+			t.Errorf("size %d: expected transparent corners", size)
+		}
+		// Check the center of each column away from the sloping edges.
+		for col := range 4 {
+			got := img.NRGBAAt((2*col+1)*size/8, size/2)
+			ref := want.NRGBAAt((2*col+1)*avatar.Size/8, avatar.Size/2)
+			if got != ref {
+				t.Errorf("size %d, column %d: got %v, want %v", size, col, got, ref)
+			}
+		}
+	}
+}
+
+func TestInvalidSize(t *testing.T) {
+	for _, size := range []int{-1, 0, avatar.MaxSize + 1} {
+		if img, err := avatar.GenerateWithSize("test", size); err == nil || img != nil {
+			t.Errorf("GenerateWithSize accepted %d", size)
+		}
+		var buf bytes.Buffer
+		if err := avatar.WritePNGWithSize(&buf, "test", size); err == nil || buf.Len() != 0 {
+			t.Errorf("WritePNGWithSize accepted %d", size)
+		}
+	}
+}
+
 type failingWriter struct{ err error }
 
 func (w failingWriter) Write([]byte) (int, error) { return 0, w.err }

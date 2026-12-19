@@ -1,6 +1,7 @@
 # avatar-go
 
-Generate deterministic 360×360 transparent PNG avatars from strings in Go.
+Generate deterministic transparent PNG avatars from strings in Go.
+Avatars default to 360×360 pixels.
 This is a port of [Bithomp/avatar-bithomp](https://github.com/Bithomp/avatar-bithomp).
 It requires Go 1.26 or newer and runs without Node.js, Canvas, or cgo.
 
@@ -36,6 +37,21 @@ response writer. For in-memory image processing, `avatar.Generate(text)` returns
 a fresh `*image.NRGBA`. Both functions use the exact input string, including
 case and whitespace. No pre-hashing is needed.
 
+### Custom size
+
+Use `avatar.WritePNGWithSize` to set the width and height in pixels.
+For example, to write a 128×128 PNG to `w`, use
+
+```go
+if err := avatar.WritePNGWithSize(w, "hello world", 128); err != nil {
+    log.Fatal(err)
+}
+```
+
+For an in-memory image, use `img, err := avatar.GenerateWithSize("hello world", 128)`.
+Both functions accept sizes from 1 to 4096 pixels (`avatar.MaxSize`) and return
+an error outside that range.
+
 ### XRPL and Xahau addresses
 
 For an XRPL or Xahau account, convert the classic address (`r...`) to an
@@ -44,7 +60,7 @@ Pass the X-address unchanged to `avatar.WritePNG` or `avatar.Generate`.
 
 Install the address codec in your application with
 `go get github.com/Bithomp/xrpl-go-api/codec/addresscodec`.
-Save this example as `main.go` and run `go run main.go > avatar.png`.
+This example keeps the PNG in memory and prints only its size in bytes.
 
 ```go
 package main
@@ -53,7 +69,6 @@ import (
     "bytes"
     "fmt"
     "log"
-    "os"
 
     "github.com/Bithomp/avatar-go/avatar"
     "github.com/Bithomp/xrpl-go-api/codec/addresscodec"
@@ -92,6 +107,13 @@ go build -o bin/avatar ./cmd/avatar
 ./bin/avatar "hello world" hello.png
 ```
 
+Pass `-size` before the text to generate a custom size, for example 128×128 pixels.
+
+```sh
+./bin/avatar -size 128 "hello world" hello.png
+```
+
+Use `--` before the text to pass a literal option such as `-size` as input.
 The parent directory must exist. The command overwrites an existing file
 and always writes PNG data.
 
