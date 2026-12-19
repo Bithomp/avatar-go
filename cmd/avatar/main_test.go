@@ -13,7 +13,7 @@ func TestRun(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "avatar.png")
 	var stderr bytes.Buffer
-	if code := run([]string{"test seed", path}, &stderr); code != 0 {
+	if code := run([]string{"test text", path}, &stderr); code != 0 {
 		t.Fatalf("exit %d: %s", code, &stderr)
 	}
 	got, err := os.ReadFile(path)
@@ -21,7 +21,7 @@ func TestRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	var want bytes.Buffer
-	if err := avatar.WritePNG(&want, "test seed"); err != nil {
+	if err := avatar.WritePNG(&want, "test text"); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, want.Bytes()) {
@@ -36,9 +36,9 @@ func TestErrors(t *testing.T) {
 	}{
 		{nil, 2},
 		{[]string{""}, 2},
-		{[]string{"seed"}, 3},
-		{[]string{"seed", ""}, 3},
-		{[]string{"seed", t.TempDir()}, 1},
+		{[]string{"text"}, 3},
+		{[]string{"text", ""}, 3},
+		{[]string{"text", t.TempDir()}, 1},
 	} {
 		var stderr bytes.Buffer
 		if code := run(tc.args, &stderr); code != tc.code || stderr.Len() == 0 {

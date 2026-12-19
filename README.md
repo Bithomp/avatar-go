@@ -31,8 +31,8 @@ func main() {
 }
 ```
 
-Use `avatar.WritePNG(w, seed)` with any `io.Writer`, including a file or HTTP
-response writer. For in-memory image processing, `avatar.Generate(seed)` returns
+Use `avatar.WritePNG(w, text)` with any `io.Writer`, including a file or HTTP
+response writer. For in-memory image processing, `avatar.Generate(text)` returns
 a fresh `*image.NRGBA`. Both functions use the exact input string, including
 case and whitespace. No pre-hashing is needed.
 

@@ -7,16 +7,16 @@ Keep the library and CLI usable with Go 1.26 and cgo disabled.
 ## Code layout
 
 - `avatar/avatar.go` exposes `Generate` and `WritePNG` and derives the layout
-  and colors from the seed. Keep generation independent of filesystem access.
+  and colors from the input text. Keep generation independent of filesystem access.
 - `avatar/render.go` draws the triangles and handles alpha blending.
 - `avatar/figures.go` stores the 254 hashicon patterns. Their order determines
-  which avatar a seed receives.
+  which avatar is generated for a given input.
 - `cmd/avatar` handles arguments, file output, diagnostics, and exit codes.
   Keep rendering in the library. Update the README when changing public behavior.
 
 ## Compatibility
 
-Preserve the exact seed bytes, including case and whitespace. The reference
+Preserve the exact input bytes, including case and whitespace. The reference
 uses legacy Keccak-256 and reads the digest as little-endian 16-bit words.
 Switching to SHA3-256 would change the avatars.
 
@@ -26,7 +26,7 @@ translucent edges when changing rounding, color conversion, or blending.
 
 The reference PNGs in `avatar/testdata` come from `avatar-bithomp` using
 hashicon 0.3.0 and canvas 3.2.1. Generate new reference images with that
-implementation and record their seeds in `avatar/avatar_test.go`. Keep the
+implementation and record the input strings in `avatar/avatar_test.go`. Keep the
 Go tests independent of Node.js and Canvas.
 
 ## Local checks

@@ -16,10 +16,10 @@ import (
 // Size is the width and height in pixels of a Bithomp avatar.
 const Size = 360
 
-// Generate returns a new avatar for the exact UTF-8 bytes of seed.
-func Generate(seed string) *image.NRGBA {
+// Generate returns a new avatar for the exact UTF-8 bytes of text.
+func Generate(text string) *image.NRGBA {
 	hash := sha3.NewLegacyKeccak256()
-	io.WriteString(hash, seed)
+	io.WriteString(hash, text)
 	digest := hash.Sum(nil)
 	// hashicon interprets the digest as a little-endian Uint16Array.
 	word := func(i int) int { return int(binary.LittleEndian.Uint16(digest[2*i:])) }
@@ -57,9 +57,9 @@ func Generate(seed string) *image.NRGBA {
 	return straightAlpha(img)
 }
 
-// WritePNG writes the avatar for seed to w as a transparent PNG.
-func WritePNG(w io.Writer, seed string) error {
-	return png.Encode(w, Generate(seed))
+// WritePNG writes the avatar for text to w as a transparent PNG.
+func WritePNG(w io.Writer, text string) error {
+	return png.Encode(w, Generate(text))
 }
 
 // hsla uses single-precision CSS color components like node-canvas.
