@@ -36,6 +36,47 @@ response writer. For in-memory image processing, `avatar.Generate(text)` returns
 a fresh `*image.NRGBA`. Both functions use the exact input string, including
 case and whitespace. No pre-hashing is needed.
 
+### XRPL and Xahau addresses
+
+For an XRPL or Xahau account, convert the classic address (`r...`) to an
+X-address with [xrpl-go-api](https://github.com/Bithomp/xrpl-go-api).
+Pass the X-address unchanged to `avatar.WritePNG` or `avatar.Generate`.
+
+Install the address codec in your application with
+`go get github.com/Bithomp/xrpl-go-api/codec/addresscodec`.
+Save this example as `main.go` and run `go run main.go > avatar.png`.
+
+```go
+package main
+
+import (
+    "bytes"
+    "fmt"
+    "log"
+    "os"
+
+    "github.com/Bithomp/avatar-go/avatar"
+    "github.com/Bithomp/xrpl-go-api/codec/addresscodec"
+)
+
+func main() {
+    const rAddress = "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
+    // nil omits the destination tag. false selects mainnet.
+    xAddress := addresscodec.ClassicAddressToXAddress(rAddress, nil, false)
+    if xAddress == "" {
+        log.Fatal("invalid classic address")
+    }
+    var buf bytes.Buffer
+    if err := avatar.WritePNG(&buf, xAddress); err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println("PNG bytes:", buf.Len())
+}
+```
+
+The resulting X-address is `XVdiazNJ3wJ9PEGv9XyDVAX8jSqFWA8X5Vcc3mMtNTgG2og`.
+Passing the classic address directly would generate a different avatar.
+
 ## Command line
 
 Run from the repository root with a nonempty string and an output path.
